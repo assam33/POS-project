@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shop POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== Top bar ===== -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">S</div>
+      <div>
+        <div class="name" id="statusShop">My Shop</div>
+        <div class="tag">Point of Sale</div>
+      </div>
+    </div>
+
+    <div class="func-row">
+      <button class="fbtn" id="btnBackOffice">Back Office</button>
+      <button class="fbtn" id="btnCloseShift">Close Shift</button>
+      <button class="fbtn" id="btnSalesList">Sales List</button>
+      <button class="fbtn" id="btnLock">Lock Screen</button>
+      <button class="fbtn" id="btnNewTrans">New Trans<span class="key">Esc</span></button>
+      <button class="fbtn" id="btnBillReprint">Bill Reprint<span class="key">F3</span></button>
+      <button class="fbtn" id="btnOpenDrawer">Cash Drawer<span class="key">F4</span></button>
+      <button class="fbtn" id="btnLoadTrans">Load Trans<span class="key">F5</span></button>
+      <button class="fbtn" id="btnHoldTrans">Hold Trans</button>
+      <button class="fbtn" id="btnBillDisc">Bill Disc.</button>
+      <button class="fbtn" id="btnItemDisc">Item Disc.</button>
+      <button class="fbtn" id="btnChangeQty">Change Qty</button>
+      <button class="fbtn warn" id="btnDeleteItem">Delete Item</button>
+    </div>
+
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <!-- ===== Main content ===== -->
+  <div class="main">
+
+    <!-- Category rail -->
+    <div class="cat-rail" id="catRail"></div>
+
+    <!-- Product grid -->
+    <div class="product-area">
+      <div class="product-grid" id="productGrid"></div>
+    </div>
+
+    <!-- Cart panel -->
+    <div class="cart-panel">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="🔍 Search Item / Scan Barcode">
+      </div>
+
+      <div class="cart-head">
+        <div>Item</div><div>Qty</div><div>Rate</div><div>Total</div><div></div>
+      </div>
+      <div class="cart-list" id="cartList"></div>
+
+      <div class="totals">
+        <div class="totals-row"><span>Qty</span><span id="sumQty">0</span></div>
+        <div class="totals-row"><span>Subtotal</span><span id="sumSubtotal">0.00</span></div>
+        <div class="totals-row"><span>Discount</span><span id="sumDiscount">0.00</span></div>
+        <div class="totals-row"><span>VAT</span><span id="sumVat">0.00</span></div>
+        <div class="totals-row grand"><span>Total</span><span id="sumTotal">0.00</span></div>
+      </div>
+
+      <div class="cart-actions">
+        <button class="abtn" id="btnAddCustomer">+ Add Customer</button>
+        <button class="abtn" id="btnBillNote">Bill Note</button>
+      </div>
+
+      <div class="pay-row">
+        <button class="pay-btn cash" id="payCash">Cash<span class="sub">F1</span></button>
+        <button class="pay-btn card" id="payCard">Card / Pay<span class="sub">F2</span></button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== Status bar ===== -->
+  <div class="statusbar">
+    <div id="statusInvoice">Next Invoice: INV-0001</div>
+    <div>Shop POS · Local Edition</div>
+  </div>
+
+</div>
+
+<!-- ===== Qty modal ===== -->
+<div class="overlay hidden" id="qtyOverlay">
+  <div class="modal">
+    <div class="modal-head">Change Quantity <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div style="text-align:center;font-family:var(--font-mono);font-size:36px;margin-bottom:10px" id="qtyValue">1</div>
+      <div class="numpad">
+        <button onclick="qtyPad(1)">1</button><button onclick="qtyPad(2)">2</button><button onclick="qtyPad(3)">3</button>
+        <button onclick="qtyPad(4)">4</button><button onclick="qtyPad(5)">5</button><button onclick="qtyPad(6)">6</button>
+        <button onclick="qtyPad(7)">7</button><button onclick="qtyPad(8)">8</button><button onclick="qtyPad(9)">9</button>
+        <button onclick="qtyPad('clear')">C</button><button onclick="qtyPad(0)">0</button><button onclick="qtyPad('back')">⌫</button>
+      </div>
+      <button class="btn primary block" style="margin-top:14px" onclick="qtyConfirm()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Item discount modal ===== -->
+<div class="overlay hidden" id="itemDiscOverlay">
+  <div class="modal">
+    <div class="modal-head">Item Discount <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div style="font-weight:600;margin-bottom:4px" id="idiscItemName"></div>
+      <div style="color:var(--muted);font-size:12px;margin-bottom:14px">Original price: <span id="idiscOriginal"></span></div>
+      <div class="field-row">
+        <div class="field">
+          <label>Discount type</label>
+          <select id="idiscType" onchange="updateIdiscPreview()">
+            <option value="amount">Flat amount off</option>
+            <option value="percent">Percent (%) off</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Value</label>
+          <input id="idiscValue" type="number" step="0.01" min="0" oninput="updateIdiscPreview()" placeholder="0">
+        </div>
+      </div>
+      <div class="totals-row" style="font-size:15px;font-weight:700;margin-bottom:10px">
+        <span>New price</span><span id="idiscPreview">0.00</span>
+      </div>
+      <button class="btn primary block" onclick="applyItemDiscModal()">Apply Discount</button>
+      <button class="btn danger block" id="idiscRemoveBtn" style="margin-top:8px" onclick="removeItemDiscModal()">Finish / Remove Discount</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Held transactions modal ===== -->
+<div class="overlay hidden" id="heldOverlay">
+  <div class="modal">
+    <div class="modal-head">Held Transactions <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body" id="heldBody"></div>
+  </div>
+</div>
+
+<!-- ===== Customer modal ===== -->
+<div class="overlay hidden" id="custOverlay">
+  <div class="modal">
+    <div class="modal-head">Add Customer <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Customer name</label><input id="custName" placeholder="Full name"></div>
+      <div class="field"><label>Phone (optional)</label><input id="custPhone" placeholder="05xxxxxxxx"></div>
+      <button class="btn primary block" onclick="saveCustomer()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Payment modal ===== -->
+<div class="overlay hidden" id="payOverlay">
+  <div class="modal">
+    <div class="modal-head"><span id="payMethodLabel">Cash</span> Payment <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div style="text-align:center;font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--maroon);margin-bottom:16px" id="payTotalLabel">0.00</div>
+      <div class="field"><label>Amount Received</label><input id="cashReceived" type="number" step="0.01"></div>
+      <div class="totals-row" style="font-size:16px;font-weight:700"><span>Change Due</span><span id="changeDue">0.00</span></div>
+      <button class="btn primary block" style="margin-top:14px" onclick="confirmPayment()">Confirm Payment & Print Receipt</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Reprint picker ===== -->
+<div class="overlay hidden" id="reprintOverlay">
+  <div class="modal">
+    <div class="modal-head">Reprint Bill <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body" id="reprintBody"></div>
+  </div>
+</div>
+
+<!-- ===== Sales list ===== -->
+<div class="overlay hidden" id="salesListOverlay">
+  <div class="modal wide">
+    <div class="modal-head">Sales List <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div class="kpi-row" id="salesKpis"></div>
+      <div id="salesListBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Close shift ===== -->
+<div class="overlay hidden" id="closeShiftOverlay">
+  <div class="modal">
+    <div class="modal-head">Close Shift <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div id="closeShiftBody"></div>
+      <button class="btn primary block" style="margin-top:10px" onclick="confirmCloseShift()">Confirm Close & Start New Shift</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Back office ===== -->
+<div class="overlay hidden" id="boOverlay">
+  <div class="modal wide">
+    <div class="modal-head">Back Office <button class="modal-close" onclick="closeAllModals()">✕</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="boTabs"></div>
+      <div id="boBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Lock screen ===== -->
+<div class="lock-screen hidden" id="lockScreen">
+  <div class="mark">S</div>
+  <h2>Screen Locked</h2>
+  <input type="password" id="lockPin" maxlength="8" placeholder="PIN" onkeydown="if(event.key==='Enter')tryUnlock()">
+  <button class="btn gold" onclick="tryUnlock()">Unlock</button>
+</div>
+
+<!-- ===== Receipt (print) ===== -->
+<div class="overlay hidden" id="receiptOverlay">
+  <div class="modal">
+    <div class="modal-head no-print">Receipt <button class="modal-close" onclick="closeReceipt()">✕</button></div>
+    <div class="modal-body">
+      <div id="receipt"></div>
+      <button class="btn primary block no-print" style="margin-top:10px" onclick="window.print()">Print Again</button>
+      <button class="btn ghost block no-print" style="margin-top:8px" onclick="closeReceipt()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
